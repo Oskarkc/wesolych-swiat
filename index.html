@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#081326">
+  <title>Wesołych Świąt!</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Georgia, "Times New Roman", serif;
+      color: #fff5dc;
+      background: #081326;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: 2rem 1rem;
+      background:
+        radial-gradient(ellipse at 50% 45%, #203951, #101f36 48%, transparent 76%),
+        linear-gradient(155deg, #121b32, #07101f);
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    main {
+      position: relative;
+      display: grid;
+      justify-items: center;
+      gap: clamp(1.25rem, 3.5vw, 2rem);
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.5rem, 10.4vw, 8rem);
+      font-weight: 400;
+      line-height: 1;
+      letter-spacing: -0.055em;
+      text-shadow: 0 3px 28px #081326, 0 0 55px #ffdaa322;
+    }
+
+    .star {
+      color: #edcc8f;
+      font-size: clamp(1.5rem, 4vw, 2.5rem);
+      line-height: 1;
+      text-shadow: 0 0 24px #e6bf8199;
+    }
+
+    .ornament {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      color: #edcc8f;
+      font-size: 0.45rem;
+    }
+
+    .ornament::before, .ornament::after {
+      content: "";
+      width: clamp(2rem, 8vw, 5rem);
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #edcc8f99);
+    }
+
+    .ornament::after { transform: scaleX(-1); }
+  </style>
+</head>
+<body>
+  <canvas aria-hidden="true"></canvas>
+  <main>
+    <span class="star" aria-hidden="true">✦</span>
+    <h1>Wesołych Świąt!</h1>
+    <span class="ornament" aria-hidden="true">◆</span>
+  </main>
+  <script>
+    const canvas = document.querySelector("canvas");
+    const context = canvas.getContext("2d");
+    const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
+
+    if (context) {
+      let width, height, flakes, animationFrame, previousTime;
+
+      function createFlake() {
+        const depth = Math.random();
+        return {
+          x: Math.random() * width,
+          y: Math.random() * height,
+          radius: 0.7 + depth * 2.1,
+          speed: 15 + depth * 45,
+          opacity: 0.2 + depth * 0.6,
+          phase: Math.random() * Math.PI * 2,
+        };
+      }
+
+      function draw() {
+        context.clearRect(0, 0, width, height);
+        for (const flake of flakes) {
+          context.fillStyle = `rgba(230, 241, 255, ${flake.opacity})`;
+          context.beginPath();
+          context.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
+          context.fill();
+        }
+      }
+
+      function fall(time) {
+        const elapsed = previousTime === undefined ? 0 : Math.min((time - previousTime) / 1000, 0.05);
+        previousTime = time;
+
+        for (const flake of flakes) {
+          flake.y += flake.speed * elapsed;
+          flake.x += Math.sin(time / 1600 + flake.phase) * 14 * elapsed;
+
+          if (flake.y > height + flake.radius) {
+            flake.y = -flake.radius;
+            flake.x = Math.random() * width;
+          }
+        }
+
+        draw();
+        animationFrame = requestAnimationFrame(fall);
+      }
+
+      function updateMotion() {
+        cancelAnimationFrame(animationFrame);
+        previousTime = undefined;
+
+        if (motionPreference.matches || document.hidden) {
+          draw();
+        } else {
+          animationFrame = requestAnimationFrame(fall);
+        }
+      }
+
+      function resize() {
+        width = canvas.clientWidth;
+        height = canvas.clientHeight;
+        const scale = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(width * scale);
+        canvas.height = Math.round(height * scale);
+        context.setTransform(scale, 0, 0, scale, 0, 0);
+        const flakeCount = Math.max(35, Math.min(150, Math.round(width * height / 8500)));
+        flakes = Array.from({ length: flakeCount }, createFlake);
+        updateMotion();
+      }
+
+      window.addEventListener("resize", resize);
+      document.addEventListener("visibilitychange", updateMotion);
+      motionPreference.addEventListener("change", updateMotion);
+      resize();
+    }
+  </script>
+</body>
+</html>
